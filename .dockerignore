@@ -1,0 +1,16 @@
+*
+
+!*.py
+!requirements.txt
+!constraints.txt
+!Dockerfile
+
+test*.py
+*test*.py
+*_demo.py
+
+.env
+.env.*
+*.log
+*.dump
+*.backup

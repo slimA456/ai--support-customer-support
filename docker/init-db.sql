@@ -1,0 +1,46 @@
+\set ON_ERROR_STOP on
+
+\getenv app_password SUPPORTAI_APP_PASSWORD
+
+BEGIN;
+
+CREATE ROLE supportai_app
+    WITH LOGIN
+    NOSUPERUSER
+    NOCREATEDB
+    NOCREATEROLE
+    NOREPLICATION
+    NOBYPASSRLS
+    PASSWORD :'app_password';
+
+REVOKE CONNECT
+ON DATABASE customer_support_v2
+FROM PUBLIC;
+
+GRANT CONNECT
+ON DATABASE customer_support_v2
+TO supportai_app;
+
+REVOKE CREATE
+ON SCHEMA public
+FROM PUBLIC;
+
+GRANT USAGE
+ON SCHEMA public
+TO supportai_app;
+
+ALTER DEFAULT PRIVILEGES
+FOR ROLE postgres
+IN SCHEMA public
+GRANT SELECT, INSERT, UPDATE
+ON TABLES
+TO supportai_app;
+
+ALTER DEFAULT PRIVILEGES
+FOR ROLE postgres
+IN SCHEMA public
+GRANT USAGE
+ON SEQUENCES
+TO supportai_app;
+
+COMMIT;

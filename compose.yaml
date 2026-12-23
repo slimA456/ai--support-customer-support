@@ -1,0 +1,156 @@
+name: supportai-rehearsal
+
+services:
+
+  db:
+
+    image: postgres:18
+
+    environment:
+
+      POSTGRES_DB: customer_support_v2
+
+      POSTGRES_USER: postgres
+
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Required}
+
+      SUPPORTAI_APP_PASSWORD: ${SUPPORTAI_APP_PASSWORD:?Required}
+
+    volumes:
+
+      - postgres_data:/var/lib/postgresql
+
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
+
+    networks:
+
+      - database_network
+
+    healthcheck:
+
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "customer_support_v2"]
+
+      interval: 5s
+
+      timeout: 5s
+
+      retries: 20
+
+      start_period: 20s
+
+
+  schema-init:
+
+    image: supportai-backend:local
+
+    pull_policy: never
+
+    command: ["python", "create_tables.py"]
+
+    environment:
+
+      DB_HOST: db
+
+      DB_PORT: "5432"
+
+      DB_NAME: customer_support_v2
+
+      DB_USER: postgres
+
+      DB_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Required}
+
+    networks:
+
+      - database_network
+
+    depends_on:
+
+      db:
+
+        condition: service_healthy
+
+
+  backend:
+
+    image: supportai-backend:local
+
+    pull_policy: never
+
+    environment:
+
+      DB_HOST: db
+
+      DB_PORT: "5432"
+
+      DB_NAME: customer_support_v2
+
+      DB_USER: supportai_app
+
+      DB_PASSWORD: ${SUPPORTAI_APP_PASSWORD:?Required}
+
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Required}
+
+      GROQ_API_KEY: ${GROQ_API_KEY:?Required}
+
+      GROQ_MODEL: openai/gpt-oss-120b
+
+      EMAIL_ENABLED: "false"
+
+      SCHEDULER_ENABLED: "false"
+
+    networks:
+
+      - database_network
+
+      - application_network
+
+    depends_on:
+
+      schema-init:
+
+        condition: service_completed_successfully
+
+    healthcheck:
+
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8002/', timeout=3).close()"]
+
+      interval: 5s
+
+      timeout: 5s
+
+      retries: 20
+
+
+  frontend:
+
+    image: supportai-frontend:local
+
+    pull_policy: never
+
+    ports:
+
+      - "127.0.0.1:8085:8080"
+
+    networks:
+
+      - application_network
+
+    depends_on:
+
+      backend:
+
+        condition: service_healthy
+
+
+volumes:
+
+  postgres_data:
+
+
+networks:
+
+  database_network:
+
+    internal: true
+
+  application_network:
