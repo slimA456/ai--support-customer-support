@@ -5,34 +5,66 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, URL, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
-# Load configuration
+
+# Load environment configuration.
+
 env_path = Path(__file__).resolve().parent / ".env"
+
 load_dotenv(env_path)
 
-# Configure database connection
+
+# Optional database connection security settings.
+
+connection_options = {}
+
+for env_key, connection_key in (
+    ("DB_SSLMODE", "sslmode"),
+    ("DB_SSLROOTCERT", "sslrootcert"),
+    ("DB_CHANNEL_BINDING", "channel_binding"),
+):
+
+    value = os.getenv(env_key)
+
+    if value:
+        connection_options[connection_key] = value
+
+
+# Construct database connection URL.
+
 DATABASE_URL = URL.create(
     drivername="postgresql+psycopg2",
     username=os.getenv("DB_USER"),
     password=os.getenv("DB_PASSWORD"),
     host=os.getenv("DB_HOST"),
     port=int(os.getenv("DB_PORT", "5432")),
-    database=os.getenv("DB_NAME")
+    database=os.getenv("DB_NAME"),
+    query=connection_options
 )
 
-# Create database engine
-engine = create_engine(DATABASE_URL)
 
-# Create session factory
+# Create a database engine with connection health checks.
+
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True
+)
+
+
+# Create session factory.
+
 SessionLocal = sessionmaker(bind=engine)
 
 
-# Base class for database models
+# Base class for database models.
+
 class Base(DeclarativeBase):
     pass
 
 
-# Database connection for API endpoints
+# Database connection dependency.
+
 def get_db():
+
     db = SessionLocal()
 
     try:
@@ -41,7 +73,8 @@ def get_db():
         db.close()
 
 
-# Test database connection
+# Test database connection.
+
 if __name__ == "__main__":
 
     with engine.connect() as connection:
