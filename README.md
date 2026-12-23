@@ -21,6 +21,31 @@ Unlike a standalone chatbot, SupportAI connects an AI assistant to authenticated
 
 SupportAI is a portfolio demonstration. Orders are simulated and do not involve payments or physical deliveries.
 
+## Application Screenshots
+
+### Customer Dashboard
+
+![Customer Dashboard](docs/screenshots/02-dashboard.png)
+
+### AI Customer Support Assistant
+
+![AI Assistant](docs/screenshots/03-ai-assistant.png)
+
+### Human-in-the-Loop Approval
+
+![Human Approval](docs/screenshots/04-human-approval.png)
+
+### Order Management
+
+![Order Management](docs/screenshots/06-order-management.png)
+
+### Interactive API Documentation
+
+![Swagger API Documentation](docs/screenshots/07-api-documentation.png)
+
+Additional screenshots, including mobile responsiveness, authentication and support ticket history, are available in the [screenshots directory](docs/screenshots/).
+
+
 ## Business Problem
 
 Customer support teams spend significant time answering repetitive questions, checking order statuses, recording complaints, and creating support tickets.
@@ -452,3 +477,4 @@ Python Backend Development | AI Automation | API Integration
 This project demonstrates practical experience with backend development, relational databases, secure API design, AI-assisted business workflows, automated testing, and cloud deployment.
 
 [GitHub Profile](https://github.com/slimA456)
+
