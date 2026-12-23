@@ -120,23 +120,25 @@ function mockAuthentication() {
     server.use(
 
         http.post(
-
             '/api/auth/login',
-
             () => HttpResponse.json({
-
                 access_token: 'history-test-token',
-
                 token_type: 'bearer'
             })
         ),
 
+        http.get(
+            '/api/auth/me',
+            () => HttpResponse.json(TEST_USER)
+        ),
 
         http.get(
-
-            '/api/auth/me',
-
-            () => HttpResponse.json(TEST_USER)
+            '/api/profile/me',
+            () => HttpResponse.json({
+                customer_id: 12,
+                name: 'Test Customer',
+                email: 'customer@example.com'
+            })
         )
     )
 }
@@ -665,3 +667,275 @@ describe('Customer history integration', () => {
         ).toBeInTheDocument()
     })
 })
+
+
+describe('Demo order creation', () => {
+
+    it('creates an authenticated order and refreshes history', async () => {
+
+        const orders: Order[] = []
+        let submittedBody: unknown
+        let authorization: string | null = null
+        let requestCount = 0
+
+        mockOrders(orders)
+
+        server.use(
+            http.post('/api/orders', async ({ request }) => {
+
+                requestCount += 1
+
+                authorization =
+                    request.headers.get('Authorization')
+
+                submittedBody = await request.json()
+
+                const order: Order = {
+                    id: 99,
+                    customer_id: 12,
+                    product_name: 'Demo Laptop',
+                    status: 'pending'
+                }
+
+                orders.push(order)
+
+                return HttpResponse.json(
+                    order,
+                    { status: 201 }
+                )
+            })
+        )
+
+        const user = await renderHistory('orders')
+
+        const input = await screen.findByRole('textbox', {
+            name: /product name/i
+        })
+
+        await user.type(input, 'Demo Laptop')
+
+        const submit = screen.getByRole('button', {
+            name: /create demo order/i
+        })
+
+        await waitFor(() => {
+            expect(submit).toBeEnabled()
+        })
+
+        await user.click(submit)
+
+        expect(
+            await screen.findByText(
+                'Demo order #99 created successfully.'
+            )
+        ).toBeInTheDocument()
+
+        expect(submittedBody).toEqual({
+            customer_id: 12,
+            product_name: 'Demo Laptop'
+        })
+
+        expect(authorization).toBe(
+            'Bearer history-test-token'
+        )
+
+        expect(requestCount).toBe(1)
+
+        const table = await screen.findByRole('table')
+
+        expect(
+            within(table).getByText('Demo Laptop')
+        ).toBeInTheDocument()
+
+        expect(input).toHaveValue('')
+    })
+
+
+    it('blocks empty and whitespace-only product names', async () => {
+
+        mockOrders([])
+
+        let requestCount = 0
+
+        server.use(
+            http.post('/api/orders', () => {
+                requestCount += 1
+
+                return HttpResponse.json(
+                    { detail: 'Unexpected request' },
+                    { status: 400 }
+                )
+            })
+        )
+
+        const user = await renderHistory('orders')
+
+        const input = await screen.findByRole('textbox', {
+            name: /product name/i
+        })
+
+        const button = screen.getByRole('button', {
+            name: /create demo order/i
+        })
+
+        expect(button).toBeDisabled()
+
+        await user.type(input, '   ')
+
+        expect(button).toBeDisabled()
+
+        await user.click(button)
+
+        expect(requestCount).toBe(0)
+
+        await user.clear(input)
+
+        await user.type(input, 'Valid Product')
+
+        await waitFor(() => {
+            expect(button).toBeEnabled()
+        })
+
+        expect(requestCount).toBe(0)
+    })
+
+
+    it('handles an order creation failure without automatic retries', async () => {
+
+        mockOrders([])
+
+        let requestCount = 0
+
+        server.use(
+            http.post('/api/orders', () => {
+
+                requestCount += 1
+
+                return HttpResponse.json(
+                    { detail: 'Service unavailable' },
+                    { status: 503 }
+                )
+            })
+        )
+
+        const user = await renderHistory('orders')
+
+        const input = await screen.findByRole('textbox', {
+            name: /product name/i
+        })
+
+        await user.type(input, 'Demo Phone')
+
+        const submit = screen.getByRole('button', {
+            name: /create demo order/i
+        })
+
+        await waitFor(() => {
+            expect(submit).toBeEnabled()
+        })
+
+        await user.click(submit)
+
+        expect(
+            await screen.findByText(
+                /order creation could not be confirmed/i
+            )
+        ).toBeInTheDocument()
+
+        expect(input).toHaveValue('Demo Phone')
+
+        expect(requestCount).toBe(1)
+    })
+
+
+    it('prevents repeated submissions while an order is pending', async () => {
+
+        const orders: Order[] = []
+
+        mockOrders(orders)
+
+        let requestCount = 0
+
+        let releaseRequest: () => void = () => {}
+
+        const pendingRequest = new Promise<void>(
+            resolve => {
+                releaseRequest = resolve
+            }
+        )
+
+        server.use(
+            http.post('/api/orders', async () => {
+
+                requestCount += 1
+
+                await pendingRequest
+
+                const order: Order = {
+                    id: 100,
+                    customer_id: 12,
+                    product_name: 'Demo Monitor',
+                    status: 'pending'
+                }
+
+                orders.push(order)
+
+                return HttpResponse.json(
+                    order,
+                    { status: 201 }
+                )
+            })
+        )
+
+        const user = await renderHistory('orders')
+
+        const input = await screen.findByRole('textbox', {
+            name: /product name/i
+        })
+
+        await user.type(input, 'Demo Monitor')
+
+        const submit = screen.getByRole('button', {
+            name: /create demo order/i
+        })
+
+        await waitFor(() => {
+            expect(submit).toBeEnabled()
+        })
+
+        try {
+
+            await user.click(submit)
+
+            await waitFor(() => {
+                expect(requestCount).toBe(1)
+            })
+
+            const pendingButton = screen.getByRole(
+                'button',
+                { name: /creating order/i }
+            )
+
+            expect(pendingButton).toBeDisabled()
+
+            expect(input).toBeDisabled()
+
+            await user.click(pendingButton)
+
+            expect(requestCount).toBe(1)
+
+        } finally {
+
+            releaseRequest()
+        }
+
+        expect(
+            await screen.findByText(
+                'Demo order #100 created successfully.'
+            )
+        ).toBeInTheDocument()
+
+        expect(requestCount).toBe(1)
+    })
+})
+

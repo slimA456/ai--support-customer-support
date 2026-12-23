@@ -18,6 +18,9 @@ import {
 } from '../hooks/useCustomerHistory'
 
 import StatusBadge from '../components/StatusBadge'
+import CreateOrderForm from '../components/CreateOrderForm'
+
+
 
 import HistoryPagination from '../components/HistoryPagination'
 
@@ -207,6 +210,27 @@ export default function CustomerHistoryPage({
                 )}
 
             </header>
+            {isOrders && (
+
+    <CreateOrderForm
+
+        onCreated={() => {
+
+            setSearchInput('')
+
+            setParameters({
+
+                limit: PAGE_SIZE,
+
+                offset: 0,
+
+                q: '',
+
+                status: ''
+            })
+        }}
+    />
+)}
 
 
             <section className="
