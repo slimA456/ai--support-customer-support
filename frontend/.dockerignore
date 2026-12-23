@@ -10,7 +10,9 @@
 !public/
 !public/**
 !nginx.conf
+!nginx.render.conf
 !Dockerfile
+!Dockerfile.render
 
 .env
 .env.*
