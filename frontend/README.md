@@ -1,32 +1,57 @@
-# React + TypeScript + Vite
+# SupportAI Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The customer-facing interface for the SupportAI customer support automation platform.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Customer registration and authentication.
+- Customer profile onboarding.
+- AI assistant with persistent conversations.
+- Human-in-the-loop support ticket approval.
+- Demo order creation.
+- Searchable order and support ticket history.
+- Responsive interface and error handling.
 
-## React Compiler
+## Technology Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+React, TypeScript, Vite, Tailwind CSS, TanStack Query, Zod, Vitest and MSW.
 
-## Expanding the Oxlint configuration
+## Local Development
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+Ensure the FastAPI backend is running on port 8002.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The frontend runs at http://127.0.0.1:5175.
+
+API requests are proxied to the FastAPI backend through Vite during local development.
+
+## Testing
+
+```bash
+npx vitest run --maxWorkers 1 --testTimeout 15000
+```
+
+Latest recorded result: 58 tests passed.
+
+## Build and Lint
+
+```bash
+npm run build
+npm run lint
+```
+
+## Deployment
+
+The frontend is containerized using Docker and Nginx and deployed on Render.
+
+[Live demonstration](https://supportai-frontend-qqu6.onrender.com)
+
+For system architecture, backend installation, security design and project limitations, see the [main project README](../README.md).
+
+## Status
+
+V1 released and feature-frozen.
